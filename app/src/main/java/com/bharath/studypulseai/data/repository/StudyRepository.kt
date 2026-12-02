@@ -1,15 +1,24 @@
 package com.bharath.studypulseai.data.repository
 
 import com.bharath.studypulseai.data.local.dao.StudyNoteDao
-import com.bharath.studypulseai.data.mapper.StudyNoteMapper.toDomain
 import com.bharath.studypulseai.data.mapper.StudyNoteMapper.toDomainList
 import com.bharath.studypulseai.data.mapper.StudyNoteMapper.toEntity
-import com.bharath.studypulseai.domain.model.Difficulty
+import com.bharath.studypulseai.domain.calm.CalmStudyHelper
+import com.bharath.studypulseai.domain.calm.GeminiStudyPlanGenerator
+import com.bharath.studypulseai.domain.calm.PacingEngine
+import com.bharath.studypulseai.domain.model.GeneratedStudyContent
 import com.bharath.studypulseai.domain.model.StudyNote
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.Calendar
 
-class StudyRepository(private val dao: StudyNoteDao) {
+class StudyRepository(
+    private val dao: StudyNoteDao,
+    private val calmStudyHelper: CalmStudyHelper = CalmStudyHelper(
+        localEngine = PacingEngine(),
+        remoteGenerator = GeminiStudyPlanGenerator(),
+    ),
+) {
 
     // ── Observe ───────────────────────────────────────────────────────────────
 
@@ -25,193 +34,155 @@ class StudyRepository(private val dao: StudyNoteDao) {
     val pinnedNotes: Flow<List<StudyNote>>
         get() = dao.observePinned().map { it.toDomainList() }
 
-    fun dueNotes(now: Long = System.currentTimeMillis()): Flow<List<StudyNote>> =
-        dao.observeDueForReview(now).map { it.toDomainList() }
+    fun dueTodayNotes(): Flow<List<StudyNote>> {
+        val (start, end) = todayBoundsMillis()
+        return dao.observeDueToday(start, end).map { it.toDomainList() }
+    }
+
+    fun dueTodayRemainingCount(): Flow<Int> {
+        val (start, end) = todayBoundsMillis()
+        return dao.observeDueTodayRemainingCount(start, end)
+    }
+
+    fun overdueNotes(): Flow<List<StudyNote>> {
+        val (start, _) = todayBoundsMillis()
+        return dao.observeOverdue(start).map { it.toDomainList() }
+    }
 
     fun search(query: String): Flow<List<StudyNote>> =
         dao.search(query).map { it.toDomainList() }
 
-    val totalCount: Flow<Int>     = dao.observeTotalCount()
+    val totalCount: Flow<Int> = dao.observeTotalCount()
     val completedCount: Flow<Int> = dao.observeCompletedCount()
-    fun dueCount(now: Long = System.currentTimeMillis()): Flow<Int> = dao.observeDueCount(now)
-    val totalReviews: Flow<Int>   = dao.observeTotalReviews().map { it ?: 0 }
+    val totalReviews: Flow<Int> = dao.observeTotalReviews().map { it ?: 0 }
 
     // ── Mutations ─────────────────────────────────────────────────────────────
 
     suspend fun insert(note: StudyNote): Long = dao.insert(note.toEntity())
-    suspend fun update(note: StudyNote)       = dao.update(note.toEntity())
-    suspend fun delete(note: StudyNote)       = dao.delete(note.toEntity())
-    suspend fun setCompleted(id: Int, done: Boolean)  = dao.setCompleted(id, done)
-    suspend fun setPinned(id: Int, pinned: Boolean)   = dao.setPinned(id, pinned)
+    suspend fun update(note: StudyNote) = dao.update(note.toEntity())
+    suspend fun delete(note: StudyNote) = dao.delete(note.toEntity())
+
+    suspend fun setCompleted(id: Int, done: Boolean) {
+        val now = System.currentTimeMillis()
+        dao.setCompleted(
+            id = id,
+            done = done,
+            completedAt = if (done) now else null,
+            now = now,
+        )
+    }
+
+    suspend fun setPinned(id: Int, pinned: Boolean) = dao.setPinned(id, pinned)
 
     suspend fun recordReview(id: Int) {
         val entity = dao.findById(id) ?: return
-        val next   = scheduleNextReview(entity.reviewCount)
+        val next = scheduleNextReview(entity.reviewCount)
         dao.recordReview(id, next)
     }
 
-    // ── AI Flashcard Generation (Multi-Perspective & Dynamic) ─────────────────
+    // ── Input-Driven AI Flashcard Generation ──────────────────────────────────
 
-    /**
-     * Synthesizes a structured AI Flashcard from study notes.
-     * Takes [styleIndex] to generate distinct, fresh perspectives on regeneration:
-     *  0: Core Concepts & Foundational Definitions
-     *  1: Exam High-Yield & Common Pitfalls
-     *  2: Deep-Dive & Architectural Comparisons
-     *  3: Rapid-Fire Flashcard Q&A (Front & Back)
-     */
-    suspend fun generateAiSummary(subject: String, rawNotes: String, styleIndex: Int = 0): Result<String> =
-        runCatching {
-            kotlinx.coroutines.delay(800) // Natural AI processing feel
+    suspend fun generateStudyContent(subject: String, rawNotes: String): Result<GeneratedStudyContent> =
+        calmStudyHelper.generateStudyContent(subject = subject, notes = rawNotes)
 
-            val trimmedNotes = rawNotes.trim()
-            if (trimmedNotes.isBlank()) {
-                return@runCatching "Review core concepts of $subject."
-            }
+    suspend fun generateAiSummary(
+        subject: String,
+        rawNotes: String,
+        styleIndex: Int = 0,
+    ): Result<String> = generateStudyContent(subject, rawNotes).map { content ->
+        formatGeneratedContent(content, styleIndex)
+    }
 
-            // Extract concepts without breaking on commas, acronyms, or numbers
-            val rawLines = trimmedNotes
-                .lines()
-                .map { line ->
-                    line.trim()
-                        .trimStart('-', '*', '•', '–')
-                        .replaceFirst(Regex("^\\d+([.)]|\\s)\\s*"), "")
-                        .trim()
+    private fun formatGeneratedContent(
+        content: GeneratedStudyContent,
+        styleIndex: Int,
+    ): String {
+        val mode = (styleIndex % 4 + 4) % 4
+        val bulletsText = content.keyBullets
+            .mapIndexed { idx, bullet -> "${idx + 1}. $bullet" }
+            .joinToString("\n")
+        val primaryCard = content.flashcards.firstOrNull()
+
+        return when (mode) {
+            0 -> buildString {
+                appendLine("Key Concepts (${content.subject}):")
+                appendLine(bulletsText)
+                if (primaryCard != null) {
+                    appendLine()
+                    appendLine("Active Recall Flashcard:")
+                    appendLine("Q: ${primaryCard.q}")
+                    appendLine("A: ${primaryCard.a}")
                 }
-                .filter { it.isNotBlank() }
+                appendLine()
+                appendLine("Pacing (${content.estimatedMinutes} min):")
+                append(content.pacingTip)
+            }.trimEnd()
 
-            val candidatePoints = if (rawLines.size >= 2) {
-                rawLines
-            } else {
-                trimmedNotes
-                    .split(Regex("(?<=[.!?])\\s+"))
-                    .map { it.trim() }
-                    .filter { it.isNotBlank() }
-            }
-
-            val extractedPoints = candidatePoints
-                .filter { it.length >= 3 }
-                .distinctBy { it.lowercase() }
-
-            val words = trimmedNotes.split(Regex("\\s+")).size
-            val estMins = (words / 12).coerceIn(10, 60)
-
-            // Select key term if present
-            val keyTerm = when {
-                candidatePoints.isNotEmpty() && candidatePoints[0].contains(":") ->
-                    candidatePoints[0].substringBefore(":").trim()
-                candidatePoints.isNotEmpty() && candidatePoints[0].contains(" - ") ->
-                    candidatePoints[0].substringBefore(" - ").trim()
-                else -> subject
-            }
-
-            val mode = (styleIndex % 4 + 4) % 4
-            when (mode) {
-                0 -> {
-                    // Perspective 1: Core Concepts & Foundational Definitions
-                    val points = if (extractedPoints.isNotEmpty()) {
-                        extractedPoints.take(4).mapIndexed { i, pt -> "${i + 1}. $pt" }.joinToString("\n")
-                    } else {
-                        "1. Fundamental theory of $subject\n2. Key structural rules\n3. Core applications"
+            1 -> buildString {
+                if (content.flashcards.isNotEmpty()) {
+                    appendLine("Flashcards (${content.subject}):")
+                    content.flashcards.forEachIndexed { idx, card ->
+                        appendLine("Q${idx + 1}: ${card.q}")
+                        appendLine("A${idx + 1}: ${card.a}")
+                        if (idx < content.flashcards.lastIndex) appendLine()
                     }
-                    buildString {
-                        appendLine("Key Concepts & Definitions:")
-                        appendLine(points)
-                        appendLine()
-                        appendLine("Active Recall Challenge:")
-                        appendLine("Q: Define '$keyTerm' in your own words and explain how it operates.")
-                        appendLine()
-                        appendLine("Study Plan:")
-                        appendLine("Session: $estMins mins | Focus: Active Recall & Definition Mastery")
-                    }.trimEnd()
+                    appendLine()
                 }
-                1 -> {
-                    // Perspective 2: Exam Pitfalls & High-Yield Mechanics
-                    val reversedPoints = extractedPoints.reversed().take(4)
-                    val points = if (reversedPoints.isNotEmpty()) {
-                        reversedPoints.mapIndexed { i, pt -> "• $pt" }.joinToString("\n")
-                    } else {
-                        "• Common edge cases in $subject\n• Critical exam pitfalls and trade-offs"
-                    }
-                    buildString {
-                        appendLine("Exam High-Yield & Mechanics:")
-                        appendLine(points)
-                        appendLine()
-                        appendLine("Active Recall Challenge:")
-                        appendLine("Q: What is the most critical constraint or pitfall regarding $keyTerm?")
-                        appendLine()
-                        appendLine("Study Plan:")
-                        appendLine("Session: $estMins mins | Technique: Feynman Technique (Explain to a beginner)")
-                    }.trimEnd()
+                appendLine("Summary Points:")
+                appendLine(bulletsText)
+                appendLine()
+                append("Estimated study time: ${content.estimatedMinutes} min")
+            }.trimEnd()
+
+            2 -> buildString {
+                appendLine("High-Yield Takeaways — ${content.subject}:")
+                content.keyBullets.reversed().forEach { bullet ->
+                    appendLine("• $bullet")
                 }
-                2 -> {
-                    // Perspective 3: Architecture & Deep-Dive Comparison
-                    val shuffledPoints = extractedPoints.shuffled(kotlin.random.Random(styleIndex * 31 + 7)).take(3)
-                    val points = if (shuffledPoints.isNotEmpty()) {
-                        shuffledPoints.mapIndexed { i, pt -> "Insight ${i + 1}: $pt" }.joinToString("\n")
-                    } else {
-                        "Insight 1: Primary architectural structure of $subject\nInsight 2: Comparative advantages"
-                    }
-                    buildString {
-                        appendLine("Deep-Dive & Architecture:")
-                        appendLine(points)
-                        appendLine()
-                        appendLine("Active Recall Challenge:")
-                        appendLine("Q: When would you choose $keyTerm over alternative approaches, and why?")
-                        appendLine()
-                        appendLine("Study Plan:")
-                        appendLine("Session: $estMins mins | Technique: Blurting (Write all details from memory)")
-                    }.trimEnd()
+                appendLine()
+                appendLine("Coach Tip (${content.estimatedMinutes} min):")
+                append(content.pacingTip)
+            }.trimEnd()
+
+            else -> buildString {
+                appendLine("Rapid Recall — ${content.subject}:")
+                if (primaryCard != null) {
+                    appendLine("FRONT: ${primaryCard.q}")
+                    appendLine("BACK: ${primaryCard.a}")
+                    appendLine()
                 }
-                else -> {
-                    // Perspective 4: Rapid-Fire Flashcard Q&A (Front & Back)
-                    val answerSummary = if (extractedPoints.isNotEmpty()) {
-                        extractedPoints.take(3).joinToString("; ")
-                    } else {
-                        "Key mechanisms and rules of $subject"
-                    }
-                    buildString {
-                        appendLine("Flashcard Q&A Mode:")
-                        appendLine("FRONT (Prompt):")
-                        appendLine("What are the defining characteristics and key rules of $subject?")
-                        appendLine()
-                        appendLine("BACK (Answer):")
-                        appendLine(answerSummary)
-                        appendLine()
-                        appendLine("Self-Check:")
-                        appendLine("Rate your recall: Easy (next in 3d) | Good (1d) | Hard (review today)")
-                    }.trimEnd()
-                }
-            }
+                appendLine("Checkpoints:")
+                append(bulletsText)
+            }.trimEnd()
         }
-
-    // ── Quiz Questions Generator ──────────────────────────────────────────────
-
-    suspend fun generateQuizQuestions(note: StudyNote): Result<List<QuizQuestion>> =
-        runCatching {
-            kotlinx.coroutines.delay(600)
-            val lines = note.aiFlashcardSummary
-                .lines()
-                .filter { it.length > 15 && !it.startsWith("Study Plan") && !it.startsWith("Key Concepts") && !it.startsWith("Estimated") }
-                .take(3)
-            if (lines.isEmpty()) throw IllegalStateException("Not enough content")
-            lines.mapIndexed { i, line ->
-                QuizQuestion(
-                    id       = i,
-                    question = "What does this concept in \"${note.subject}\" describe?\n\"${line.take(80)}…\"",
-                    answer   = line,
-                )
-            }
-        }
-
-    // ── SM-2 Spaced Repetition ────────────────────────────────────────────────
+    }
 
     private fun scheduleNextReview(reviewCount: Int): Long {
         val days = when (reviewCount) {
-            0    -> 1; 1 -> 3; 2 -> 7; 3 -> 14; else -> 30
+            0 -> 1
+            1 -> 3
+            2 -> 7
+            3 -> 14
+            else -> 30
         }
         return System.currentTimeMillis() + days * 86_400_000L
     }
-}
 
-data class QuizQuestion(val id: Int, val question: String, val answer: String)
+    companion object {
+        fun todayBoundsMillis(): Pair<Long, Long> {
+            val cal = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val startOfDay = cal.timeInMillis
+            cal.set(Calendar.HOUR_OF_DAY, 23)
+            cal.set(Calendar.MINUTE, 59)
+            cal.set(Calendar.SECOND, 59)
+            cal.set(Calendar.MILLISECOND, 999)
+            val endOfDay = cal.timeInMillis
+            return startOfDay to endOfDay
+        }
+    }
+}

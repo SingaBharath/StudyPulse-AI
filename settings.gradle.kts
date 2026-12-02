@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "StudyPulse AI"
+rootProject.name = "CalmWeek"
 include(":app")

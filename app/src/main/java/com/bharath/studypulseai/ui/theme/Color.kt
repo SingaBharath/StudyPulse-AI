@@ -2,131 +2,116 @@ package com.bharath.studypulseai.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ── Core Brand ─────────────────────────────────────────────────────────────────
-val Brand900 = Color(0xFF0C1E6B)
-val Brand800 = Color(0xFF1430A0)
-val Brand700 = Color(0xFF1A3DC7)
-val Brand600 = Color(0xFF2049E0)
-val Brand500 = Color(0xFF2563EB)   // primary action
-val Brand400 = Color(0xFF4D7EEF)
-val Brand300 = Color(0xFF93B4F7)
-val Brand200 = Color(0xFFBDD0FB)
-val Brand100 = Color(0xFFDBE8FD)
-val Brand50  = Color(0xFFEFF5FF)
+// ── CalmWeek Brand Palette (Soft Teal & Lavender) ──────────────────────────────
+val CalmTeal900 = Color(0xFF0E3A38)
+val CalmTeal800 = Color(0xFF154E4B)
+val CalmTeal700 = Color(0xFF1B6561)
+val CalmTeal600 = Color(0xFF217A75)
+val CalmTeal500 = Color(0xFF2A8C86)   // primary calm teal
+val CalmTeal300 = Color(0xFF7ECAC4)
+val CalmTeal200 = Color(0xFFB3E3DF)
+val CalmTeal100 = Color(0xFFD9F3F0)
+val CalmTeal50  = Color(0xFFF0FAF9)
 
-// ── Accent Teal ────────────────────────────────────────────────────────────────
-val Teal700 = Color(0xFF0D7A72)
-val Teal500 = Color(0xFF0F9589)
-val Teal200 = Color(0xFF99E6E0)
-val Teal50  = Color(0xFFE6FAF9)
+val Lavender900 = Color(0xFF2E2656)
+val Lavender700 = Color(0xFF564B92)
+val Lavender500 = Color(0xFF7468B8)   // secondary calm lavender
+val Lavender300 = Color(0xFFC2B9EE)
+val Lavender100 = Color(0xFFEBE7FA)
+val Lavender50  = Color(0xFFF6F4FD)
 
-// ── Success Green ──────────────────────────────────────────────────────────────
-val Green700 = Color(0xFF15803D)
-val Green500 = Color(0xFF16A34A)
-val Green200 = Color(0xFFA7F3C8)
-val Green50  = Color(0xFFECFDF5)
+val Sage700 = Color(0xFF2E6B53)
+val Sage500 = Color(0xFF3E8E6E)
+val Sage100 = Color(0xFFDDF3E8)
 
-// ── Warning Amber ──────────────────────────────────────────────────────────────
-val Amber700 = Color(0xFFB45309)
-val Amber500 = Color(0xFFF59E0B)
-val Amber100 = Color(0xFFFEF3C7)
+// ── Semantic Status ────────────────────────────────────────────────────────────
+val CalmAmber700 = Color(0xFF9A5B13)
+val CalmAmber500 = Color(0xFFD9822B)
+val CalmAmber100 = Color(0xFFFEF0DC)
 
-// ── Danger Red ─────────────────────────────────────────────────────────────────
-val Red700 = Color(0xFFB91C1C)
-val Red500 = Color(0xFFDC2626)
-val Red100 = Color(0xFFFEE2E2)
+val CalmCoral700 = Color(0xFFA63434)
+val CalmCoral500 = Color(0xFFD45252)
+val CalmCoral100 = Color(0xFFFDE6E6)
 
-// ── Neutral Slate ──────────────────────────────────────────────────────────────
-val Slate950 = Color(0xFF020617)
-val Slate900 = Color(0xFF0F172A)
-val Slate800 = Color(0xFF1E293B)
-val Slate700 = Color(0xFF334155)
-val Slate600 = Color(0xFF475569)
-val Slate500 = Color(0xFF64748B)
-val Slate400 = Color(0xFF94A3B8)
-val Slate300 = Color(0xFFCBD5E1)
-val Slate200 = Color(0xFFE2E8F0)
-val Slate100 = Color(0xFFF1F5F9)
-val Slate50  = Color(0xFFF8FAFC)
+// ── Neutral Surfaces ───────────────────────────────────────────────────────────
+val Slate950 = Color(0xFF0A1116)
+val Slate900 = Color(0xFF132026)
+val Slate800 = Color(0xFF1E2D35)
+val Slate700 = Color(0xFF31444E)
+val Slate600 = Color(0xFF475C67)
+val Slate500 = Color(0xFF60747F)
+val Slate400 = Color(0xFF8FA3AE)
+val Slate300 = Color(0xFFC5D3DA)
+val Slate200 = Color(0xFFE1EAEF)
+val Slate100 = Color(0xFFF1F6F8)
+val Slate50  = Color(0xFFF7FAFB)
+val White    = Color(0xFFFFFFFF)
 
-// ── Surface Whites ─────────────────────────────────────────────────────────────
-val White     = Color(0xFFFFFFFF)
-val White96   = Color(0xFFF5F7FE)   // very faint blue-white — premium feel
+// ── Subject Accent Default ─────────────────────────────────────────────────────
+val SubjectBlue = CalmTeal500
 
-// ── Subject Accent Palette (for colour-coding topics) ─────────────────────────
-val SubjectBlue    = Color(0xFF2563EB)
-val SubjectIndigo  = Color(0xFF4F46E5)
-val SubjectViolet  = Color(0xFF7C3AED)
-val SubjectPink    = Color(0xFFDB2777)
-val SubjectRose    = Color(0xFFE11D48)
-val SubjectOrange  = Color(0xFFEA580C)
-val SubjectAmber   = Color(0xFFD97706)
-val SubjectGreen   = Color(0xFF16A34A)
-val SubjectTeal    = Color(0xFF0D9488)
-val SubjectCyan    = Color(0xFF0891B2)
-
-// ─── Light Color Scheme ────────────────────────────────────────────────────────
-val LightPrimary              = Brand500
+// ── Light Color Scheme ─────────────────────────────────────────────────────────
+val LightPrimary              = CalmTeal500
 val LightOnPrimary            = White
-val LightPrimaryContainer     = Brand100
-val LightOnPrimaryContainer   = Brand900
+val LightPrimaryContainer     = CalmTeal100
+val LightOnPrimaryContainer   = CalmTeal900
 
-val LightSecondary            = Teal500
+val LightSecondary            = Lavender500
 val LightOnSecondary          = White
-val LightSecondaryContainer   = Teal50
-val LightOnSecondaryContainer = Teal700
+val LightSecondaryContainer   = Lavender100
+val LightOnSecondaryContainer = Lavender900
 
-val LightTertiary             = Color(0xFF6D28D9)
+val LightTertiary             = Sage500
 val LightOnTertiary           = White
-val LightTertiaryContainer    = Color(0xFFEDE9FE)
-val LightOnTertiaryContainer  = Color(0xFF3B0764)
+val LightTertiaryContainer    = Sage100
+val LightOnTertiaryContainer  = Sage700
 
-val LightError                = Red500
+val LightError                = CalmCoral500
 val LightOnError              = White
-val LightErrorContainer       = Red100
-val LightOnErrorContainer     = Red700
+val LightErrorContainer       = CalmCoral100
+val LightOnErrorContainer     = CalmCoral700
 
 val LightBackground           = Slate50
 val LightOnBackground         = Slate900
 val LightSurface              = White
-val LightOnSurface            = Slate800
+val LightOnSurface            = Slate900
 val LightSurfaceVariant       = Slate100
 val LightOnSurfaceVariant     = Slate500
 val LightOutline              = Slate300
 val LightOutlineVariant       = Slate200
 val LightInverseSurface       = Slate800
 val LightInverseOnSurface     = Slate100
-val LightSurfaceTint          = Brand500
+val LightSurfaceTint          = CalmTeal500
 
-// ─── Dark Color Scheme ─────────────────────────────────────────────────────────
-val DarkPrimary               = Brand300
-val DarkOnPrimary             = Brand900
-val DarkPrimaryContainer      = Brand700
-val DarkOnPrimaryContainer    = Brand100
+// ── Dark Color Scheme ──────────────────────────────────────────────────────────
+val DarkPrimary               = CalmTeal300
+val DarkOnPrimary             = CalmTeal900
+val DarkPrimaryContainer      = CalmTeal700
+val DarkOnPrimaryContainer    = CalmTeal100
 
-val DarkSecondary             = Teal200
-val DarkOnSecondary           = Teal700
-val DarkSecondaryContainer    = Color(0xFF0A5955)
-val DarkOnSecondaryContainer  = Teal50
+val DarkSecondary             = Lavender300
+val DarkOnSecondary           = Lavender900
+val DarkSecondaryContainer    = Lavender700
+val DarkOnSecondaryContainer  = Lavender100
 
-val DarkTertiary              = Color(0xFFC4B5FD)
-val DarkOnTertiary            = Color(0xFF3B0764)
-val DarkTertiaryContainer     = Color(0xFF5B21B6)
-val DarkOnTertiaryContainer   = Color(0xFFEDE9FE)
+val DarkTertiary              = Color(0xFF8CD3B5)
+val DarkOnTertiary            = Color(0xFF0E3826)
+val DarkTertiaryContainer     = Sage700
+val DarkOnTertiaryContainer   = Sage100
 
-val DarkError                 = Color(0xFFFCA5A5)
-val DarkOnError               = Red700
-val DarkErrorContainer        = Color(0xFF991B1B)
-val DarkOnErrorContainer      = Red100
+val DarkError                 = Color(0xFFF49D9D)
+val DarkOnError               = CalmCoral700
+val DarkErrorContainer        = Color(0xFF7A2424)
+val DarkOnErrorContainer      = CalmCoral100
 
-val DarkBackground            = Color(0xFF080F1E)
-val DarkOnBackground          = Slate200
-val DarkSurface               = Color(0xFF0F1A2E)
-val DarkOnSurface             = Slate300
+val DarkBackground            = Color(0xFF0D171B)
+val DarkOnBackground          = Slate100
+val DarkSurface               = Color(0xFF142127)
+val DarkOnSurface             = Slate200
 val DarkSurfaceVariant        = Slate800
 val DarkOnSurfaceVariant      = Slate400
 val DarkOutline               = Slate700
 val DarkOutlineVariant        = Slate800
 val DarkInverseSurface        = Slate200
-val DarkInverseOnSurface      = Slate800
-val DarkSurfaceTint           = Brand400
+val DarkInverseOnSurface      = Slate900
+val DarkSurfaceTint           = CalmTeal300

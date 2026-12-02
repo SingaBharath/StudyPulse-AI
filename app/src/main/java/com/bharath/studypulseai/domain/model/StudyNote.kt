@@ -17,6 +17,8 @@ data class StudyNote(
     val subjectColor: Color = SubjectBlue,
     val reviewCount: Int = 0,
     val difficulty: Difficulty = Difficulty.MEDIUM,
+    val dueDate: Long? = null,
+    val completedAt: Long? = null,
     val nextReviewAt: Long? = null,
     val lastReviewedAt: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
@@ -32,11 +34,16 @@ data class StudyStats(
     val total: Int = 0,
     val completed: Int = 0,
     val totalReviews: Int = 0,
-    val dueForReview: Int = 0,
+    val dueTodayTotal: Int = 0,
+    val dueTodayCompleted: Int = 0,
+    val dueTodayRemaining: Int = 0,
+    val overdueCount: Int = 0,
 ) {
     val progressFraction: Float
         get() = if (total == 0) 0f else completed.toFloat() / total.toFloat()
     val pendingCount: Int get() = total - completed
+    val dueTodayProgress: Float
+        get() = if (dueTodayTotal == 0) 1f else dueTodayCompleted.toFloat() / dueTodayTotal.toFloat()
 }
 
 /** Filter tabs for the main list. */
@@ -52,7 +59,7 @@ enum class NoteFilter(val label: String) {
 enum class SortOrder(val label: String) {
     NEWEST("Newest First"),
     OLDEST("Oldest First"),
-    ALPHABETICAL("A → Z"),
+    ALPHABETICAL("A -> Z"),
     DIFFICULTY("By Difficulty"),
     REVIEW_COUNT("Most Reviewed"),
 }

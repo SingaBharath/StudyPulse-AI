@@ -142,12 +142,12 @@ fun StatsBottomSheet(
                     StatCard(
                         icon  = Icons.Outlined.NotificationsActive,
                         label = "Due Today",
-                        value = "${stats.dueForReview}",
-                        color = if (stats.dueForReview > 0)
+                        value = "${stats.dueTodayRemaining}",
+                        color = if (stats.dueTodayRemaining > 0)
                             MaterialTheme.colorScheme.errorContainer
                         else
                             MaterialTheme.colorScheme.surfaceVariant,
-                        onColor = if (stats.dueForReview > 0)
+                        onColor = if (stats.dueTodayRemaining > 0)
                             MaterialTheme.colorScheme.onErrorContainer
                         else
                             MaterialTheme.colorScheme.onSurfaceVariant,

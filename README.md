@@ -1,124 +1,107 @@
-# StudyPulse AI
+# CalmWeek
 
-A production-grade, offline-first Android application designed for intelligent syllabus retention and revision. Built with modern Android standards: **Jetpack Compose (Material 3)**, **Room Database**, **Coroutines & Reactive StateFlow**, and structured **AI Flashcard Synthesis**.
+**CalmWeek** is an offline-first Android exam-week wellness and study companion built in Kotlin and Jetpack Compose (Material 3). Refactored from *StudyPulse AI*, CalmWeek pairs structured syllabus revision and input-driven AI flashcards with an 8-question Stress Assessment, burnout-aware study pacing, a guided Breathing Studio (`4-7-8`, `Box 4-4-4-4`, `Calm 5-5`), 7-day wellness insights, and instant campus wellness support.
 
 ---
 
-## Architecture
+## Download APK
 
-StudyPulse AI follows **Clean Architecture** combined with the **MVVM** pattern, cleanly separated into four decoupled layers:
-
-```
-app/src/main/java/com/bharath/studypulseai/
-├── data/
-│   ├── local/
-│   │   ├── StudyPulseDatabase.kt       # Room v3 Singleton + Automated Migrations (1→2, 2→3)
-│   │   ├── dao/StudyNoteDao.kt         # Reactive Flow queries & CRUD operations
-│   │   └── entity/StudyNoteEntity.kt   # Local SQLite persistence model
-│   ├── mapper/StudyNoteMapper.kt       # Bidirectional Domain ↔ Entity data mapper
-│   └── repository/StudyRepository.kt   # Single Source of Truth & AI Synthesis Engine
-├── domain/
-│   └── model/StudyNote.kt              # Domain Models (StudyNote, StudyStats, Difficulty, SortOrder)
-├── presentation/
-│   ├── viewmodel/StudyViewModel.kt     # Reactive StateFlow, Channel one-shot events, debounced search
-│   └── ui/
-│       ├── components/
-│       │   ├── CommonComponents.kt      # Skeletons, RingProgress, Badges, EmptyStates
-│       │   ├── NoteCard.kt              # Interactive Card with Accordion Flashcard view
-│       │   └── AddNoteBottomSheet.kt    # Validated topic creation with live AI progress state
-│       └── screen/
-│           ├── HomeScreen.kt            # Command Center: Dashboard, search, filters, list
-│           └── StatsBottomSheet.kt      # Deep-dive study analytics and mastery metrics
-└── ui/theme/
-    ├── Color.kt                        # Premium semantic color palette (Light & Dark)
-    ├── Shape.kt                        # Unified corner curvature system
-    ├── Theme.kt                        # Dynamic edge-to-edge Material 3 theme wrapper
-    └── Type.kt                         # Typography scale
-```
+- Go to the **[GitHub Releases](https://github.com/SingaBharath/StudyPulse-AI/releases)** page and download **`CalmWeek-v4.1.0-debug.apk`** (~19 MB).
+- Do not download `output-metadata.json` or `redirect.txt`—those are small build metadata files (~1 KB), not the installer.
 
 ---
 
 ## Key Features
 
-### 1. Multi-Perspective AI Flashcard Synthesis
-- Automatically analyzes syllabus notes, lecture transcripts, or raw bullet points.
-- Extracts core definitions without mangling acronyms (`ACID`, `FIFO`, `REST`, `O(1)`) or punctuation.
-- **Dynamic Regeneration with 4 Perspectives**:
-  1. **Core Concepts & Definitions**: Foundational rules, keywords, and primary mechanics.
-  2. **Exam High-Yield & Common Pitfalls**: Edge cases, trade-offs, and Feynman technique prompts.
-  3. **Deep-Dive & Architecture**: Structural breakdowns and blurting self-tests.
-  4. **Rapid-Fire Flashcard Q&A**: Clean Front (Prompt) and Back (Answer) flashcard format.
+### 1. Study — Notes, AI Flashcards & Due Today Checkpoints
+- **Input-Driven AI Flashcard Pipeline**: Runs behind `StudyPlanGenerator` on `Dispatchers.IO`—supports Gemini API (key read from `local.properties` via `BuildConfig.GEMINI_API_KEY`) with an offline TF-based keyword/sentence extractor (`PacingEngine`) fallback that uses **only** the user's subject and notes.
+- **Due Today & Overdue Checklists**: Timezone-local `dueDate` queries with interactive checkboxes, `"X of Y done"` progress bar, Snackbar Undo via `SharedFlow`, `"All done for today"` celebration state, and Material 3 `DatePickerDialog` on create/edit.
+- **Pinning & Filtering**: Pin priority topics to the top across all sort orders with animated `LazyColumn` placement, filter (`All`, `Pending`, `Mastered`, `Pinned`, `Due Today`), and debounced search.
 
-### 2. Focused Accordion Study UX
-- **Single-Card Focus**: Expanding one topic automatically keeps other topics collapsed, preventing visual clutter during intensive revision.
-- Tap anywhere on the card header, the sparkle action button, or the expand chevron to toggle.
-- Real-time animated spinner and `"Regenerating…"` visual state when refreshing cards.
+### 2. CalmWeek — 8-Question Stress Q&A & Burnout-Aware Pacing
+- **Wizard Assessment**: 8 student-friendly questions (including reverse-scored rest/self-care) scored `0–32` and normalized to levels `1–5` (`Calm` → `Very high`), saved to Room (`StressAssessment` + compatible `StressCheckIn`).
+- **Actionable Result Screen**: Animated circular score gauge, `"This is a self-check, not a diagnosis."` disclaimer, `"What's driving your stress"` top-3 chips, level-specific guidance, and non-alarming **LPU Student Counseling & Wellness Cell** + **Tele-MANAS (`14416`, `ACTION_DIAL`)** support card when level is `5` or 5+ questions are answered `"Very often"`.
+- **Burnout-Aware Pacing**: Generates tailored study blocks (`25-min sprints` for High risk, `40-min active recall` for Moderate, `50-min deep focus` for Low) using only topics matching the chosen subject.
 
-### 3. Spaced Repetition (SM-2 Algorithm)
-- Automatically schedules review intervals based on mastery level ($1 \rightarrow 3 \rightarrow 7 \rightarrow 14 \rightarrow 30$ days).
-- **Due Today Banner**: Instantly flags topics whose review date has arrived.
-- One-tap `"Log Review"` records study sessions and updates progress.
+### 3. Breathing Studio (`BreathingScreen`)
+- Techniques: **`4-7-8`** (default), **`Box 4-4-4-4`**, and **`Calm 5-5`** with selectable **1 / 2 / 5 min** sessions.
+- Layered Canvas concentric orb (`Animatable` + `graphicsLayer` + `drawBehind`), phase-animated vertical gradients, circular phase progress arc, exhale ripples, pre-session `3-2-1` `"Get comfortable"` countdown, auto-dimming controls, haptic feedback, optional sound toggle, `FLAG_KEEP_SCREEN_ON`, background `ON_STOP` auto-pause, TalkBack `LiveRegionMode.Polite`, and reduce-motion fade fallback.
+- Completion card with 5 mood ratings saved to Room (`BreathingSession`) and reactive `"This week: X sessions, Y min"` streak summary.
 
-### 4. Interactive Analytics & Dashboard
-- **Live Progress Ring & Linear Mastery Tracker**: Animated transitions reflecting completed topics.
-- **Detailed Analytics Sheet**: Track Total Topics, Mastered, Pending, Total Reviews, and Completion Percentage.
-
-### 5. Multi-Criteria Filtering & Live Search
-- **Instant Debounced Search**: Searches both topic titles and note contents without freezing the UI.
-- **Filter Chips**: All, Pending, Mastered, Pinned, and Due Today.
-- **Multi-Sort Options**: Sort by Newest, Oldest, Alphabetical (A → Z), Difficulty (Hard → Easy), or Most Reviewed.
+### 4. Insights — 7-Day Stress Trend, Weekly Goal & Daily Reminder
+- Custom Compose `Canvas` 7-day stress score line chart with point labels, Best Day & Toughest Day highlights, and `"Your stress dropped X% vs. last check-in"` delta banner.
+- **Weekly Stress Goal**: Pick a target level and receive a gentle nudge when the last 2 consecutive assessments exceed it.
+- **Daily Check-In Reminder**: Optional toggle backed by `WorkManager` (`DailyCheckInWorker`) with Android 13+ `POST_NOTIFICATIONS` permission handling.
 
 ---
 
-## Tech Stack
+## Architecture Diagram
 
-| Technology | Purpose |
-|---|---|
-| **Kotlin** | Modern, concise, and type-safe language |
-| **Jetpack Compose** | Declarative, reactive UI toolkit |
-| **Material 3** | Latest design tokens, colors, elevation, and typography |
-| **Room Database (v3)** | Offline-first SQLite persistence with explicit migrations |
-| **Kotlin Coroutines & Flow** | Asynchronous execution and reactive state streams |
-| **Android Lifecycle & ViewModel** | Architecture components managing UI lifecycle & configuration changes |
-| **KSP (Kotlin Symbol Processing)** | High-performance Room annotation processing |
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                             UI (Jetpack Compose)                        │
+│  CalmWeekApp (NavigationBar: Study / CalmWeek / Breathe / Insights)     │
+│   ├── HomeScreen (StudyUiState, Due Today/Overdue, Pin animations)      │
+│   ├── CalmWeekScreen (Stress Q&A Wizard, Result, Burnout-Aware Plan)    │
+│   ├── BreathingScreen (Canvas Orb, Gradients, Mood Rating)              │
+│   └── InsightsScreen (7-Day Chart, Weekly Goal, WorkManager Reminder)   │
+└───────────────┬──────────────────────────┬──────────────────┬───────────┘
+                │ StateFlow / SharedFlow   │                  │
+                ▼                          ▼                  ▼
+       StudyViewModel               CalmViewModel      BreathingViewModel
+                │                          │                  │
+                ▼                          └────────┬─────────┘
+         StudyRepository                            ▼
+     (Notes, Due Today, AI)                  CalmRepository
+                │                      (Assessments, Check-Ins, Breathing)
+                └──────────────────┬────────────────┘
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    Room Database (v6, Offline-First)                    │
+│  StudyPulseDatabase (Migrations 1→2→3→4→5→6)                            │
+│   ├── StudyNoteDao        ──▶ study_notes                               │
+│   ├── StressCheckInDao    ──▶ stress_check_ins                          │
+│   ├── StressAssessmentDao ──▶ stress_assessments                        │
+│   └── BreathingSessionDao ──▶ breathing_sessions                        │
+└─────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
-## Getting Started
+## CSE226 Unit Mapping
+
+| CSE226 Unit | Concepts | Implementation in CalmWeek |
+|---|---|---|
+| **Unit I — Jetpack Compose UI & Navigation** | Material 3 theme, `NavigationBar`, `LazyColumn` (`animateItem`), `ModalBottomSheet`, `DatePickerDialog`, `AnimatedVisibility`, `AlertDialog`, `Canvas`, `graphicsLayer`, `drawBehind` | `CalmWeekTheme`, `CalmWeekApp`, `HomeScreen`, `CalmWeekScreen`, `BreathingScreen`, `InsightsScreen`, `StressTrendChart` |
+| **Unit II — Lifecycle, Coroutines & State Management** | `ViewModel`, `viewModelScope`, single immutable UI state `StateFlow`, `SharedFlow` events, `collectAsStateWithLifecycle`, `DisposableEffect`, `Dispatchers.IO`, `WorkManager` | `StudyViewModel`, `CalmViewModel`, `BreathingViewModel`, `PacingEngine`, `DailyCheckInWorker` |
+| **Unit III — Architecture & Repository Pattern** | Clean MVVM (`UI → ViewModel → Repository → Room`), `StudyPlanGenerator` interface (`GeminiStudyPlanGenerator` + `PacingEngine` fallback), `StressScoringEngine`, manual DI | `StudyRepository`, `CalmRepository`, `CalmStudyHelper`, `AiJsonParser`, `MainActivity` |
+| **Unit IV — Room Persistence & Migrations** | `@Entity`, `@Dao` with `Flow` queries, `@Database` singleton, explicit `Migration(1→2→3→4→5→6)` with `MigrationTestHelper` verification | `StudyNoteEntity`, `StressCheckIn`, `StressAssessment`, `BreathingSession`, `StudyPulseDatabase`, `DatabaseMigrationTest` |
+
+---
+
+## Build & Run Steps
 
 ### Prerequisites
 - Android Studio Ladybug / Meerkat or newer
-- JDK 17 or JDK 21
-- Android SDK 35+ (Compile SDK: 37, Min SDK: 24)
+- JDK 17 or Android Studio JBR
+- Android SDK 35+ (`compileSdk = 37`, `minSdk = 24`)
 
-### Clone & Build
-```bash
-git clone https://github.com/SingaBharath/StudyPulse-AI.git
-cd StudyPulse-AI
+### Build from CLI (Windows PowerShell)
+```powershell
+git clone https://github.com/SingaBharath/StudyPulse-AI.git CalmWeek
+cd CalmWeek
+.\gradlew.bat assembleDebug
+```
+*(Cloning with `CalmWeek` at the end names the local folder `CalmWeek` directly.)*
+
+### Run Unit Tests
+```powershell
+.\gradlew.bat testDebugUnitTest
 ```
 
-1. Open the project in **Android Studio**.
-2. Let Gradle sync project dependencies.
-3. Select an emulator or connected Android device (Android 7.0+ / API 24+).
-4. Click **Run (`Shift + F10`)**.
-
----
-
-## Connecting a Live LLM (Gemini / OpenAI)
-
-In [`StudyRepository.kt`](app/src/main/java/com/bharath/studypulseai/data/repository/StudyRepository.kt), the `generateAiSummary` function is designed as a drop-in integration point. To connect a live remote AI backend, replace the local synthesis engine with your API call:
-
-```kotlin
-suspend fun generateAiSummary(subject: String, rawNotes: String, styleIndex: Int = 0): Result<String> =
-    runCatching {
-        val response = geminiService.generateStudyCard(
-            prompt = "Synthesize study note for $subject: $rawNotes (Style index: $styleIndex)"
-        )
-        response.body()?.text ?: fallbackSummary(subject, rawNotes)
-    }
+### Optional Gemini API Configuration
+Add to `local.properties` (excluded from Git):
+```properties
+GEMINI_API_KEY=your_api_key_here
 ```
-
----
-
-## Author
-- **Bharath** - [@SingaBharath](https://github.com/SingaBharath)
+And declare `<uses-permission android:name="android.permission.INTERNET" />` in `AndroidManifest.xml` if testing live remote calls; otherwise CalmWeek runs 100% offline via `PacingEngine`.
